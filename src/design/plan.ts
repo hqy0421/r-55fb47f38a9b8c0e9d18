@@ -8,7 +8,16 @@ export type Quadrat = {
   toleranceM: number;
   cells: readonly Cell[];
 };
-export type Visit = { id: string; quadratId: string; label: string; observedOn: string };
+export type Visit = {
+  id: string;
+  quadratId: string;
+  label: string;
+  observedOn: string;
+  // Older campaigns sometimes renumbered the same physical grid. When present,
+  // this catalog replaces the quadrat's canonical cells for this visit so the
+  // original codes stay attached to their own positions.
+  cells?: readonly Cell[];
+};
 export type SurveyPlan = {
   id: string;
   strata: readonly Stratum[];
@@ -27,7 +36,7 @@ export function requiredById<T extends { id: string }>(items: readonly T[], id: 
 export function visitLayout(plan: SurveyPlan, visitId: string) {
   const visit = requiredById(plan.visits, visitId, 'visit');
   const quadrat = requiredById(plan.quadrats, visit.quadratId, 'quadrat');
-  return { visit, quadrat, cells: quadrat.cells, strata: plan.strata };
+  return { visit, quadrat, cells: visit.cells ?? quadrat.cells, strata: plan.strata };
 }
 
 export const FIELD_PLAN: SurveyPlan = {
@@ -61,6 +70,18 @@ export const FIELD_PLAN: SurveyPlan = {
     { id: 'Q01-B', quadratId: 'Q01', label: 'Summer revisit', observedOn: '2026-08-18' },
     { id: 'Q02-A', quadratId: 'Q02', label: 'Opening survey', observedOn: '2026-06-10' },
     { id: 'Q02-B', quadratId: 'Q02', label: 'Summer revisit', observedOn: '2026-08-18' },
+    // Historical annual summer campaigns at Alder Hollow. The 2024 grid used the
+    // old O-codes; the 2025 campaign renumbered the same physical points to E/I.
+    {
+      id: 'Q01-S24', quadratId: 'Q01', label: 'Summer 2024 revisit', observedOn: '2024-08-14',
+      cells: [
+        { id: 'O1', stratumId: 'edge', eastM: 0, northM: 0 },
+        { id: 'O2', stratumId: 'edge', eastM: 0, northM: 2 },
+        { id: 'O3', stratumId: 'inner', eastM: 2, northM: 1 },
+        { id: 'O4', stratumId: 'inner', eastM: 2, northM: 3 },
+      ],
+    },
+    { id: 'Q01-S25', quadratId: 'Q01', label: 'Summer 2025 revisit', observedOn: '2025-08-19' },
   ],
   conflictPoints: 15,
   targetTaxa: ['moss', 'sedge', 'forb'],

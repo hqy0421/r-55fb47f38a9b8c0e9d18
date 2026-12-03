@@ -14,6 +14,8 @@ const kinds: { id: Kind; label: string }[] = [
   { id: 'observation', label: 'Readings' },
   { id: 'decision', label: 'Reviews' },
   { id: 'archive', label: 'Archives' },
+  { id: 'identity', label: 'Identity links' },
+  { id: 'pairing', label: 'Pair submissions' },
 ];
 const viewChoices = [{ id: 'history', label: 'Chronology' }, { id: 'trail', label: 'Record trail' }];
 const ANY = { id: '*', label: 'All' };

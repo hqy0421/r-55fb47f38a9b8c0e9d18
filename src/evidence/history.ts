@@ -140,5 +140,40 @@ function describe(row: Row, visitSites: ReadonlyMap<string, string>): HistoryEnt
         ],
       };
     }
+    case 'identity': {
+      const { siteId, verdict, left, right, basis, confirmedBy, enteredAt } = event.data;
+      return {
+        ...base,
+        quadratId: siteId,
+        actor: confirmedBy,
+        date: enteredAt,
+        title: verdict === 'same-place' ? 'Physical point identity confirmed' : 'Same code ruled a different place',
+        details: [
+          `${left.visitId} ${left.cellId} ↔ ${right.visitId} ${right.cellId}`,
+          verdict === 'same-place'
+            ? 'Confirmed as the same physical sample point; the code change is bridged by this link.'
+            : 'Confirmed as different physical locations; the shared code must not form a pair.',
+          basis,
+        ],
+      };
+    }
+    case 'pairing': {
+      const { report, query, recipient, note, createdAt, throughRevision } = event.data;
+      const paired = report.pairs.filter((pair) => pair.status === 'paired').length;
+      const exited = report.pairs.filter((pair) => pair.status === 'exited').length;
+      const pending = report.pairs.filter((pair) => pair.exitReason === 'pending-review').length;
+      return {
+        ...base,
+        quadratId: event.data.siteId,
+        date: createdAt,
+        title: 'Paired change result submitted',
+        details: [
+          `${query.earlierVisitId} → ${query.laterVisitId} · evidence through revision ${throughRevision}`,
+          `${paired} paired species rows · ${exited} exited rows · ${pending} pending verification`,
+          ...(recipient ? [`Handed to: ${recipient}`] : []),
+          ...(note ? [note] : []),
+        ],
+      };
+    }
   }
 }

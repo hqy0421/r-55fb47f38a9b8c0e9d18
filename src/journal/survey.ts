@@ -5,12 +5,20 @@ import { confirmOrigin, type Fix, type Origin } from '../marking/origin';
 import { recordObservation, type Observation, type ObservationDraft } from '../observations/readings';
 import { approveDecision, evaluateVisit, type Decision, type DecisionDraft } from '../review/decisions';
 import { OBSERVERS, TAXONOMIES, type Observer, type Taxonomy } from '../taxonomy/register';
+import { recordIdentity, type IdentityDraft, type IdentityRecord } from '../change/identity';
+import {
+  assemblePairingSubmission,
+  type PairingSubmission,
+  type PairingSubmissionDraft,
+} from '../change/submission';
 
 export type Event =
   | { kind: 'origin'; data: Origin }
   | { kind: 'observation'; data: Observation }
   | { kind: 'decision'; data: Decision }
-  | { kind: 'archive'; data: Archive };
+  | { kind: 'archive'; data: Archive }
+  | { kind: 'identity'; data: IdentityRecord }
+  | { kind: 'pairing'; data: PairingSubmission };
 export type Row = { revision: number; event: Event };
 
 export interface JournalStorage {
@@ -25,6 +33,8 @@ export type Snapshot = {
   observations: Observation[];
   decisions: Decision[];
   archives: Archive[];
+  identities: IdentityRecord[];
+  pairings: PairingSubmission[];
 };
 
 export class StaleSnapshot extends Error {
@@ -45,7 +55,10 @@ export class SurveyJournal {
 
   async snapshot(): Promise<Snapshot> {
     const rows = await this.storage.read();
-    const result: Snapshot = { revision: 0, rows, origins: [], observations: [], decisions: [], archives: [] };
+    const result: Snapshot = {
+      revision: 0, rows, origins: [], observations: [], decisions: [], archives: [],
+      identities: [], pairings: [],
+    };
     for (const { revision, event } of rows) {
       if (revision !== result.revision + 1) throw new Error('The survey journal has a missing revision.');
       result.revision = revision;
@@ -54,6 +67,8 @@ export class SurveyJournal {
         case 'observation': result.observations.push(event.data); break;
         case 'decision': result.decisions.push(event.data); break;
         case 'archive': result.archives.push(event.data); break;
+        case 'identity': result.identities.push(event.data); break;
+        case 'pairing': result.pairings.push(event.data); break;
         default: throw new Error('The survey journal contains an unknown entry.');
       }
     }
@@ -109,6 +124,22 @@ export class SurveyJournal {
     const data = assembleArchive(this.plan, state.origins, state.observations, state.decisions, this.registers,
       this.roster, visitId, state.revision, this.clock(), `archive-${state.revision + 1}`);
     await this.save(state.revision, { kind: 'archive', data });
+    return data;
+  }
+
+  async confirmIdentity(expectedRevision: number, draft: IdentityDraft): Promise<IdentityRecord> {
+    const state = await this.current(expectedRevision);
+    const data = recordIdentity(this.plan, this.roster, draft,
+      `identity-${state.revision + 1}`, this.clock());
+    await this.save(state.revision, { kind: 'identity', data });
+    return data;
+  }
+
+  async submitPairing(expectedRevision: number, draft: PairingSubmissionDraft): Promise<PairingSubmission> {
+    const state = await this.current(expectedRevision);
+    const data = assemblePairingSubmission(this.plan, state, draft,
+      this.clock(), `pairing-${state.revision + 1}`);
+    await this.save(state.revision, { kind: 'pairing', data });
     return data;
   }
 }

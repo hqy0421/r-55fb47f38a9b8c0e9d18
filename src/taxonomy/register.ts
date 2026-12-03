@@ -11,6 +11,16 @@ export type Observer = {
 };
 
 export const TAXONOMIES: readonly Taxonomy[] = [
+  { id: '2024a', label: '2024 field register', taxa: [
+    { id: 'moss', code: 'M24', label: 'Velvet moss' },
+    { id: 'sedge', code: 'S24', label: 'Ridge sedge' },
+    { id: 'forb', code: 'F24', label: 'Copperleaf' },
+  ] },
+  { id: '2025a', label: '2025 field register', taxa: [
+    { id: 'moss', code: 'M25', label: 'Velvet moss aggregate' },
+    { id: 'sedge', code: 'S25', label: 'Ridge sedge' },
+    { id: 'forb', code: 'F25', label: 'Copperleaf' },
+  ] },
   { id: '2026a', label: 'Spring register', taxa: [
     { id: 'moss', code: 'M1', label: 'Velvet moss' },
     { id: 'sedge', code: 'S1', label: 'Ridge sedge' },
@@ -24,6 +34,8 @@ export const TAXONOMIES: readonly Taxonomy[] = [
 ];
 
 export const OBSERVERS: readonly Observer[] = [
+  { id: 'nadia', name: 'Nadia', role: 'observer', from: '2023-01-01', through: '2027-12-31' },
+  { id: 'tom', name: 'Tom', role: 'observer', from: '2023-01-01', through: '2027-12-31' },
   { id: 'mei', name: 'Mei', role: 'observer', from: '2026-01-01', through: '2026-12-31' },
   { id: 'jules', name: 'Jules', role: 'observer', from: '2026-04-01', through: '2026-12-31' },
   { id: 'sam', name: 'Sam', role: 'observer', from: '2026-04-01', through: '2026-06-30' },

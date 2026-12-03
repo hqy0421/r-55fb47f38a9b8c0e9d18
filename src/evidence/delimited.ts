@@ -2,6 +2,7 @@ import type { CampaignRollup } from '../coverage/dashboard';
 import type { RecordTrail } from './relationships';
 import type { RepeatPair, RepeatQuery } from '../quality/repeats';
 import type { CalibrationRow } from '../quality/calibration';
+import type { PairedChangeReport } from '../change/pairing';
 
 type Column = string | number | boolean | null | undefined;
 
@@ -92,4 +93,22 @@ export function evidenceTable(entries: readonly RecordTrail[]): string {
       citedBy.map((entry) => entry.id).join(' '), archivedIn.map((entry) => entry.id).join(' '),
     ])
   )));
+}
+
+export function pairedChangeTable(report: PairedChangeReport): string {
+  const columns = [
+    'site_id', 'site', 'earlier_visit', 'earlier_date', 'later_visit', 'later_date', 'taxon',
+    'physical_point', 'identity_basis', 'earlier_cell', 'earlier_stratum', 'earlier_observation',
+    'earlier_cover_percent', 'later_cell', 'later_stratum', 'later_observation',
+    'later_cover_percent', 'change_points', 'status', 'exit_reason', 'exit_detail', 'evidence_ids',
+  ];
+  const rows = report.pairs.map((pair) => [
+    report.siteId, report.siteLabel, report.earlierVisit.id, report.earlierVisit.observedOn,
+    report.laterVisit.id, report.laterVisit.observedOn, pair.taxonId, pair.pointLabel,
+    pair.identityRecordId ? `${pair.identityKind}:${pair.identityRecordId}` : pair.identityKind,
+    pair.earlier.cellId, pair.earlier.stratumId, pair.earlier.observationId, pair.earlier.percent,
+    pair.later.cellId, pair.later.stratumId, pair.later.observationId, pair.later.percent,
+    pair.delta, pair.status, pair.exitReason ?? '', pair.exitDetail ?? '', pair.evidence.join(' '),
+  ]);
+  return encodeCsv(columns, rows);
 }

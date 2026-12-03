@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StatusBar, Text, View, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { SQLiteProvider, useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
-import { FIELD_PLAN, requiredById } from './src/design/plan';
+import { FIELD_PLAN, requiredById, visitLayout } from './src/design/plan';
 import { SurveyJournal, type Snapshot } from './src/journal/survey';
 import { SQLiteJournal } from './src/journal/sqlite';
 import { installTraining } from './src/journal/training';
+import { loadChangeDemo } from './src/change/training';
 import { Action, Panel, Picker } from './src/ui/controls';
 import { MarkingScreen } from './src/ui/marking';
 import { SamplingScreen } from './src/ui/sampling';
@@ -16,12 +17,14 @@ import { LayoutScreen } from './src/ui/layout';
 import { EvidenceScreen } from './src/ui/evidence';
 import { CalibrationScreen } from './src/ui/calibration';
 import { CampaignScreen } from './src/ui/campaign';
+import { ChangeScreen } from './src/ui/change';
 import { DirectoryScreen } from './src/ui/directory';
 import { InspectionScreen } from './src/ui/inspection';
 import { palette, ui } from './src/ui/theme';
 
 const tabs = ['Origin', 'Sample', 'Review', 'Archive', 'Tools'] as const;
 const tools = [
+  { id: 'change', label: 'Change pairs' },
   { id: 'worklist', label: 'Worklist' },
   { id: 'layout', label: 'Layout' },
   { id: 'evidence', label: 'Evidence' },
@@ -103,7 +106,7 @@ function FieldNotebook() {
   const visits = FIELD_PLAN.visits.filter((item) => item.quadratId === quadratId);
   const visit = requiredById(visits, visitId, 'visit');
   const origin = snapshot?.origins.find((item) => item.quadratId === quadratId);
-  const crossVisitTool = tab === 'Tools' && (tool === 'worklist' || tool === 'campaign');
+  const crossVisitTool = tab === 'Tools' && (tool === 'worklist' || tool === 'campaign' || tool === 'change');
 
   function openVisit(id: string, destination: Destination) {
     const next = requiredById(FIELD_PLAN.visits, id, 'visit');
@@ -152,7 +155,7 @@ function FieldNotebook() {
         </Panel>}
         {tab === 'Origin' && <MarkingScreen key={quadratId} quadrat={quadrat} origin={origin} busy={busy}
           onMark={(fix) => { void run(() => journal.mark(snapshot.revision, quadratId, fix), 'Quadrat origin saved.'); }} />}
-        {tab === 'Sample' && <SamplingScreen key={visitId} visit={visit} cells={quadrat.cells}
+        {tab === 'Sample' && <SamplingScreen key={visitId} visit={visit} cells={visitLayout(FIELD_PLAN, visitId).cells}
           state={snapshot} journal={journal} busy={busy} initialCell={initialCell}
           onSave={(draft) => run(() => journal.observe(snapshot.revision, draft), 'Observation saved.')} />}
         {tab === 'Review' && <ReviewScreen key={visitId} visitId={visitId} state={snapshot} journal={journal} busy={busy}
@@ -174,6 +177,9 @@ function FieldNotebook() {
             roster={journal.roster} visitId={visitId} onError={setNotice} />}
           {tool === 'campaign' && <CampaignScreen state={snapshot} plan={journal.plan} roster={journal.roster}
             onError={setNotice} onOpen={(id) => openVisit(id, 'Archive')} />}
+          {tool === 'change' && <ChangeScreen state={snapshot} plan={journal.plan} journal={journal}
+            roster={journal.roster} busy={busy} onRun={run} onError={setNotice}
+            onLoadDemo={() => { void run(() => loadChangeDemo(storage), 'Multi-year paired-change demo loaded.'); }} />}
           {tool === 'directory' && <DirectoryScreen key={visitId} snapshot={snapshot} plan={journal.plan}
             roster={journal.roster} registers={journal.registers} visit={visit} />}
           {tool === 'inspection' && <InspectionScreen key={visitId} plan={journal.plan} state={snapshot}
